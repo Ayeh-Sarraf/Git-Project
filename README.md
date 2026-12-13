@@ -190,7 +190,7 @@ site/
 طراحی پروژه، نگارش سند، نسخه‌ی وب و ابزار کامیت صوتی:
 
 - **علی زندیان** (Ali Zandian) — [@alizn7](https://github.com/alizn7)
-- **امیرحسین کریمی زارچی** (Amirhossein Karimi)
+- **امیرحسین کریمی زارچی** (Amirhossein Karimi) [@ahk1384](https://github.com/ahk1384)
 
 دستیاران آموزشی درس ساختمان داده، دانشگاه اصفهان — پاییز ۱۴۰۵
 
