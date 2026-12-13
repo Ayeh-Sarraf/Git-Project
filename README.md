@@ -7,14 +7,14 @@
 پروژه‌ی فاز دوم درس ساختمان داده — دانشکده مهندسی کامپیوتر، دانشگاه اصفهان — پاییز ۱۴۰۵
 استاد درس: دکتر فاطمی
 
-🌐 **سایت پروژه:** https://alizn7.github.io/mygit-vcs-spec/
+🌐 **سایت پروژه:** https://ds-ui-2026.github.io/Git-Project-Web/
 
 | | |
 |---|---|
-| 📖 سند کامل (نسخه وب) | https://alizn7.github.io/mygit-vcs-spec/ |
-| 📄 دانلود PDF | https://alizn7.github.io/mygit-vcs-spec/project-git-spec.pdf |
-| 🖨️ نسخه A4 قابل چاپ | https://alizn7.github.io/mygit-vcs-spec/spec.html |
-| 🎙️ ابزار کامیت صوتی | https://alizn7.github.io/mygit-vcs-spec/tools/mygit-voice.zip |
+| 📖 سند کامل (نسخه وب) | https://ds-ui-2026.github.io/Git-Project-Web/ |
+| 📄 دانلود PDF | https://ds-ui-2026.github.io/Git-Project-Web/Git-Project-405.pdf |
+| 🖨️ نسخه A4 قابل چاپ | https://ds-ui-2026.github.io/Git-Project-Web/spec.html |
+| 🎙️ ابزار کامیت صوتی | https://ds-ui-2026.github.io/Git-Project-Web/tools/mygit-voice.zip |
 
 ---
 
@@ -74,7 +74,7 @@
 
 ### ۱. دانلود
 فایل را دانلود و از حالت فشرده خارج کنید:
-https://alizn7.github.io/mygit-vcs-spec/tools/mygit-voice.zip
+https://ds-ui-2026.github.io/Git-Project-Web/tools/mygit-voice.zip
 
 داخل بسته این فایل‌ها هست:
 
