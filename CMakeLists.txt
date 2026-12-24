@@ -1,4 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 project(mygit)
 set(CMAKE_CXX_STANDARD 17)
+set(OPENSSL_ROOT_DIR "C:/msys64/mingw64")
+find_package(OpenSSL REQUIRED)
 add_executable(mygit main.cpp)
+target_link_libraries(mygit OpenSSL::Crypto)

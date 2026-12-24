@@ -1,5 +1,6 @@
 #include <iostream>
 #include <string>
+#include <openssl/evp.h>
 #include "datastructures/MyArrayList.h"
 #include "datastructures/AVLTree.h"
 #include "datastructures/BST.h"
@@ -14,4 +15,6 @@ using namespace datastructures;
 using namespace exceptions;
 
 int main()
-{}
+{
+    return 0;
+}
