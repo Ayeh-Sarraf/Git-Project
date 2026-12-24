@@ -1,4 +1,3 @@
-
 #ifndef AVLTREE_H
 #define AVLTREE_H
 
@@ -6,6 +5,8 @@
 #include "MyArrayList.h"
 
 using namespace std;
+
+namespace datastructures {
 
 template <typename V>
 class AVLTree {
@@ -22,18 +23,30 @@ private:
     int count;
 
     int heightOf(Node* node) const {
-        return node ? node->height : 0;
+        if (node == nullptr) {
+            return 0;
+        }
+
+        return node->height;
     }
 
     void updateHeight(Node* node) {
         int leftHeight = heightOf(node->left);
         int rightHeight = heightOf(node->right);
 
-        node->height = 1 + (leftHeight > rightHeight ? leftHeight : rightHeight);
+        if (leftHeight > rightHeight) {
+            node->height = leftHeight + 1;
+        } else {
+            node->height = rightHeight + 1;
+        }
     }
 
     int balanceFactor(Node* node) const {
-        return node ? heightOf(node->left) - heightOf(node->right) : 0;
+        if (node == nullptr) {
+            return 0;
+        }
+
+        return heightOf(node->left) - heightOf(node->right);
     }
 
     Node* rotateRight(Node* y) {
@@ -85,23 +98,21 @@ private:
         return node;
     }
 
-    Node* insertNode(Node* node, const string& key, const V& value, bool& added) {
-        if (!node) {
+    Node* insertNode(Node* node, const string& key, const V& value) {
+        if (node == nullptr) {
             Node* created = new Node();
             created->key = key;
             created->value = value;
             created->left = nullptr;
             created->right = nullptr;
             created->height = 1;
-
-            added = true;
             return created;
         }
 
         if (key < node->key) {
-            node->left = insertNode(node->left, key, value, added);
+            node->left = insertNode(node->left, key, value);
         } else if (key > node->key) {
-            node->right = insertNode(node->right, key, value, added);
+            node->right = insertNode(node->right, key, value);
         } else {
             node->value = value;
             return node;
@@ -111,32 +122,30 @@ private:
     }
 
     Node* minNode(Node* node) {
-        while (node->left) {
+        while (node->left != nullptr) {
             node = node->left;
         }
 
         return node;
     }
 
-    Node* removeNode(Node* node, const string& key, bool& removed) {
-        if (!node) {
+    Node* removeNode(Node* node, const string& key) {
+        if (node == nullptr) {
             return nullptr;
         }
 
         if (key < node->key) {
-            node->left = removeNode(node->left, key, removed);
+            node->left = removeNode(node->left, key);
         } else if (key > node->key) {
-            node->right = removeNode(node->right, key, removed);
+            node->right = removeNode(node->right, key);
         } else {
-            removed = true;
-
-            if (!node->left) {
+            if (node->left == nullptr) {
                 Node* rightChild = node->right;
                 delete node;
                 return rightChild;
             }
 
-            if (!node->right) {
+            if (node->right == nullptr) {
                 Node* leftChild = node->left;
                 delete node;
                 return leftChild;
@@ -147,16 +156,14 @@ private:
 
             node->key = smallest->key;
             node->value = smallest->value;
-
-            bool ignored = false;
-            node->right = removeNode(node->right, smallestKey, ignored);
+            node->right = removeNode(node->right, smallestKey);
         }
 
         return balance(node);
     }
 
     void collectKeys(Node* node, MyArrayList<string>& result) const {
-        if (!node) {
+        if (node == nullptr) {
             return;
         }
 
@@ -166,7 +173,7 @@ private:
     }
 
     void collectValues(Node* node, MyArrayList<V>& result) const {
-        if (!node) {
+        if (node == nullptr) {
             return;
         }
 
@@ -176,7 +183,7 @@ private:
     }
 
     void destroy(Node* node) {
-        if (!node) {
+        if (node == nullptr) {
             return;
         }
 
@@ -186,7 +193,7 @@ private:
     }
 
     Node* copyTree(Node* node) {
-        if (!node) {
+        if (node == nullptr) {
             return nullptr;
         }
 
@@ -228,18 +235,17 @@ public:
     }
 
     void insert(const string& key, const V& value) {
-        bool added = false;
-        root = insertNode(root, key, value, added);
-
-        if (added) {
+        if (!contains(key)) {
             count++;
         }
+
+        root = insertNode(root, key, value);
     }
 
     V* find(const string& key) {
         Node* current = root;
 
-        while (current) {
+        while (current != nullptr) {
             if (key < current->key) {
                 current = current->left;
             } else if (key > current->key) {
@@ -257,14 +263,14 @@ public:
     }
 
     bool remove(const string& key) {
-        bool removed = false;
-        root = removeNode(root, key, removed);
-
-        if (removed) {
-            count--;
+        if (!contains(key)) {
+            return false;
         }
 
-        return removed;
+        root = removeNode(root, key);
+        count--;
+
+        return true;
     }
 
     MyArrayList<string> keys() const {
@@ -297,5 +303,7 @@ public:
         count = 0;
     }
 };
+
+}
 
 #endif

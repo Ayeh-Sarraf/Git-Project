@@ -1,10 +1,12 @@
-
 #ifndef MYLINKEDLIST_H
 #define MYLINKEDLIST_H
 
 #include "../exceptions/VcsException.h"
 
 using namespace std;
+using namespace exceptions;
+
+namespace datastructures {
 
 template <typename T>
 class MyLinkedList {
@@ -31,7 +33,7 @@ private:
     void copyFrom(const MyLinkedList& other) {
         Node* current = other.head;
 
-        while (current) {
+        while (current != nullptr) {
             addLast(current->value);
             current = current->next;
         }
@@ -70,7 +72,7 @@ public:
     void addLast(const T& value) {
         Node* created = createNode(value);
 
-        if (!tail) {
+        if (tail == nullptr) {
             head = created;
             tail = created;
         } else {
@@ -85,7 +87,7 @@ public:
     void addFirst(const T& value) {
         Node* created = createNode(value);
 
-        if (!head) {
+        if (head == nullptr) {
             head = created;
             tail = created;
         } else {
@@ -98,7 +100,7 @@ public:
     }
 
     T removeLast() {
-        if (!tail) {
+        if (tail == nullptr) {
             throw VcsException("List is empty");
         }
 
@@ -107,7 +109,7 @@ public:
 
         tail = old->prev;
 
-        if (!tail) {
+        if (tail == nullptr) {
             head = nullptr;
         } else {
             tail->next = nullptr;
@@ -120,7 +122,7 @@ public:
     }
 
     T removeFirst() {
-        if (!head) {
+        if (head == nullptr) {
             throw VcsException("List is empty");
         }
 
@@ -129,7 +131,7 @@ public:
 
         head = old->next;
 
-        if (!head) {
+        if (head == nullptr) {
             tail = nullptr;
         } else {
             head->prev = nullptr;
@@ -142,7 +144,7 @@ public:
     }
 
     T& getFirst() {
-        if (!head) {
+        if (head == nullptr) {
             throw VcsException("List is empty");
         }
 
@@ -150,7 +152,7 @@ public:
     }
 
     T& getLast() {
-        if (!tail) {
+        if (tail == nullptr) {
             throw VcsException("List is empty");
         }
 
@@ -162,20 +164,10 @@ public:
             throw VcsException("Index out of range");
         }
 
-        Node* current;
+        Node* current = head;
 
-        if (index < count / 2) {
-            current = head;
-
-            for (int i = 0; i < index; i++) {
-                current = current->next;
-            }
-        } else {
-            current = tail;
-
-            for (int i = count - 1; i > index; i--) {
-                current = current->prev;
-            }
+        for (int i = 0; i < index; i++) {
+            current = current->next;
         }
 
         return current->value;
@@ -200,7 +192,7 @@ public:
     void clear() {
         Node* current = head;
 
-        while (current) {
+        while (current != nullptr) {
             Node* nextNode = current->next;
             delete current;
             current = nextNode;
@@ -211,5 +203,7 @@ public:
         count = 0;
     }
 };
+
+}
 
 #endif

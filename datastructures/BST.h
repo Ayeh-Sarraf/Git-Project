@@ -1,4 +1,3 @@
-
 #ifndef BST_H
 #define BST_H
 
@@ -6,6 +5,8 @@
 #include "MyArrayList.h"
 
 using namespace std;
+
+namespace datastructures {
 
 template <typename V>
 class BST {
@@ -29,19 +30,39 @@ private:
         return created;
     }
 
+    Node* insertNode(Node* node, const string& key, const V& value) {
+        if (node == nullptr) {
+            return createNode(key, value);
+        }
+
+        if (key < node->key) {
+            node->left = insertNode(node->left, key, value);
+        } else if (key > node->key) {
+            node->right = insertNode(node->right, key, value);
+        } else {
+            node->value = value;
+        }
+
+        return node;
+    }
+
     int heightOf(Node* node) const {
-        if (!node) {
+        if (node == nullptr) {
             return 0;
         }
 
         int leftHeight = heightOf(node->left);
         int rightHeight = heightOf(node->right);
 
-        return 1 + (leftHeight > rightHeight ? leftHeight : rightHeight);
+        if (leftHeight > rightHeight) {
+            return leftHeight + 1;
+        }
+
+        return rightHeight + 1;
     }
 
     void collectKeys(Node* node, MyArrayList<string>& result) const {
-        if (!node) {
+        if (node == nullptr) {
             return;
         }
 
@@ -51,7 +72,7 @@ private:
     }
 
     void collectValues(Node* node, MyArrayList<V>& result) const {
-        if (!node) {
+        if (node == nullptr) {
             return;
         }
 
@@ -61,7 +82,7 @@ private:
     }
 
     void destroy(Node* node) {
-        if (!node) {
+        if (node == nullptr) {
             return;
         }
 
@@ -71,7 +92,7 @@ private:
     }
 
     Node* copyTree(Node* node) {
-        if (!node) {
+        if (node == nullptr) {
             return nullptr;
         }
 
@@ -110,42 +131,17 @@ public:
     }
 
     void insert(const string& key, const V& value) {
-        if (!root) {
-            root = createNode(key, value);
+        if (!contains(key)) {
             count++;
-            return;
         }
 
-        Node* current = root;
-
-        while (true) {
-            if (key < current->key) {
-                if (!current->left) {
-                    current->left = createNode(key, value);
-                    count++;
-                    return;
-                }
-
-                current = current->left;
-            } else if (key > current->key) {
-                if (!current->right) {
-                    current->right = createNode(key, value);
-                    count++;
-                    return;
-                }
-
-                current = current->right;
-            } else {
-                current->value = value;
-                return;
-            }
-        }
+        root = insertNode(root, key, value);
     }
 
     V* find(const string& key) {
         Node* current = root;
 
-        while (current) {
+        while (current != nullptr) {
             if (key < current->key) {
                 current = current->left;
             } else if (key > current->key) {
@@ -192,5 +188,7 @@ public:
         count = 0;
     }
 };
+
+}
 
 #endif

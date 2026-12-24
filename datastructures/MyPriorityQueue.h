@@ -1,4 +1,3 @@
-
 #ifndef MYPRIORITYQUEUE_H
 #define MYPRIORITYQUEUE_H
 
@@ -6,6 +5,9 @@
 #include "../exceptions/VcsException.h"
 
 using namespace std;
+using namespace exceptions;
+
+namespace datastructures {
 
 template <typename V>
 class MyPriorityQueue {
@@ -22,6 +24,7 @@ private:
         if (a.first != b.first) {
             return a.first > b.first;
         }
+
         return a.second > b.second;
     }
 
@@ -118,5 +121,7 @@ public:
         items.clear();
     }
 };
+
+}
 
 #endif

@@ -10,4 +10,8 @@
 #include "exceptions/VcsException.h"
 
 using namespace std;
-int main() {}
+using namespace datastructures;
+using namespace exceptions;
+
+int main()
+{}

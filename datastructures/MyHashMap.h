@@ -1,4 +1,3 @@
-
 #ifndef MYHASHMAP_H
 #define MYHASHMAP_H
 
@@ -6,6 +5,8 @@
 #include "MyArrayList.h"
 
 using namespace std;
+
+namespace datastructures {
 
 template <typename V>
 class MyHashMap {
@@ -31,10 +32,10 @@ private:
     }
 
     int hashOf(const string& key) const {
-        unsigned long long hash = 7;
+        long long hash = 0;
 
         for (int i = 0; i < (int)key.size(); i++) {
-            hash = hash * 31 + (unsigned char)key[i];
+            hash = (hash * 31 + (unsigned char)key[i]) % 1000003;
         }
 
         return (int)(hash % capacity);
@@ -49,14 +50,10 @@ private:
         for (int i = 0; i < oldCapacity; i++) {
             Node* current = oldBuckets[i];
 
-            while (current) {
+            while (current != nullptr) {
                 Node* nextNode = current->next;
-                int index = hashOf(current->key);
-
-                current->next = buckets[index];
-                buckets[index] = current;
-                count++;
-
+                put(current->key, current->value);
+                delete current;
                 current = nextNode;
             }
         }
@@ -68,7 +65,7 @@ private:
         for (int i = 0; i < capacity; i++) {
             Node* current = buckets[i];
 
-            while (current) {
+            while (current != nullptr) {
                 Node* nextNode = current->next;
                 delete current;
                 current = nextNode;
@@ -82,7 +79,7 @@ private:
         for (int i = 0; i < other.capacity; i++) {
             Node* current = other.buckets[i];
 
-            while (current) {
+            while (current != nullptr) {
                 put(current->key, current->value);
                 current = current->next;
             }
@@ -119,7 +116,7 @@ public:
         int index = hashOf(key);
         Node* current = buckets[index];
 
-        while (current) {
+        while (current != nullptr) {
             if (current->key == key) {
                 current->value = value;
                 return;
@@ -146,7 +143,7 @@ public:
         int index = hashOf(key);
         Node* current = buckets[index];
 
-        while (current) {
+        while (current != nullptr) {
             if (current->key == key) {
                 return &current->value;
             }
@@ -166,9 +163,9 @@ public:
         Node* current = buckets[index];
         Node* previous = nullptr;
 
-        while (current) {
+        while (current != nullptr) {
             if (current->key == key) {
-                if (!previous) {
+                if (previous == nullptr) {
                     buckets[index] = current->next;
                 } else {
                     previous->next = current->next;
@@ -193,7 +190,7 @@ public:
         for (int i = 0; i < capacity; i++) {
             Node* current = buckets[i];
 
-            while (current) {
+            while (current != nullptr) {
                 result.add(current->key);
                 current = current->next;
             }
@@ -219,5 +216,7 @@ public:
         init(8);
     }
 };
+
+}
 
 #endif

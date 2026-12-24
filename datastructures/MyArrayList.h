@@ -1,10 +1,12 @@
-
 #ifndef MYARRAYLIST_H
 #define MYARRAYLIST_H
 
 #include "../exceptions/VcsException.h"
 
 using namespace std;
+using namespace exceptions;
+
+namespace datastructures {
 
 template <typename T>
 class MyArrayList {
@@ -124,5 +126,7 @@ public:
         count = 0;
     }
 };
+
+}
 
 #endif

@@ -1,4 +1,3 @@
-
 #ifndef VCSEXCEPTION_H
 #define VCSEXCEPTION_H
 
@@ -6,6 +5,8 @@
 #include <string>
 
 using namespace std;
+
+namespace exceptions {
 
 class VcsException : public exception {
 private:
@@ -20,5 +21,7 @@ public:
         return message.c_str();
     }
 };
+
+}
 
 #endif

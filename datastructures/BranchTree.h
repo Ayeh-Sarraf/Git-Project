@@ -1,4 +1,3 @@
-
 #ifndef BRANCHTREE_H
 #define BRANCHTREE_H
 
@@ -9,6 +8,9 @@
 #include "../exceptions/VcsException.h"
 
 using namespace std;
+using namespace exceptions;
+
+namespace datastructures {
 
 class BranchTree {
 public:
@@ -27,7 +29,7 @@ private:
     BranchNode* mustGet(const string& name) {
         BranchNode* node = find(name);
 
-        if (!node) {
+        if (node == nullptr) {
             throw VcsException("Branch not found");
         }
 
@@ -37,12 +39,30 @@ private:
     MyLinkedList<string>::Node* findInList(BranchNode* node, const string& id) {
         MyLinkedList<string>::Node* current = node->commits.getTail();
 
-        while (current) {
+        while (current != nullptr) {
             if (current->value == id) {
                 return current;
             }
 
             current = current->prev;
+        }
+
+        return nullptr;
+    }
+
+    BranchNode* findOwner(const string& startName, const string& commitId) {
+        BranchNode* current = find(startName);
+
+        while (current != nullptr) {
+            if (findInList(current, commitId) != nullptr) {
+                return current;
+            }
+
+            if (current->parentName == "") {
+                return nullptr;
+            }
+
+            current = find(current->parentName);
         }
 
         return nullptr;
@@ -62,7 +82,12 @@ public:
 
     BranchNode* find(const string& name) {
         BranchNode** found = nodes.find(name);
-        return found ? *found : nullptr;
+
+        if (found == nullptr) {
+            return nullptr;
+        }
+
+        return *found;
     }
 
     bool contains(const string& name) {
@@ -101,15 +126,18 @@ public:
     }
 
     void addCommit(const string& name, const string& commitId) {
-        mustGet(name)->commits.addLast(commitId);
+        BranchNode* node = mustGet(name);
+        node->commits.addLast(commitId);
     }
 
     string getHeadCommit(const string& name) {
         BranchNode* node = mustGet(name);
 
-        return node->commits.isEmpty()
-               ? node->forkCommitId
-               : node->commits.getLast();
+        if (node->commits.isEmpty()) {
+            return node->forkCommitId;
+        }
+
+        return node->commits.getLast();
     }
 
     MyArrayList<string> getLogIds(const string& name) {
@@ -118,36 +146,24 @@ public:
         MyLinkedList<string>::Node* position = current->commits.getTail();
 
         while (true) {
-            while (position) {
+            while (position != nullptr) {
                 result.add(position->value);
                 position = position->prev;
             }
 
-            if (current->parentName.empty()) {
+            if (current->parentName == "") {
                 break;
             }
 
             string forkId = current->forkCommitId;
-            BranchNode* ancestor = find(current->parentName);
-            position = nullptr;
+            BranchNode* owner = findOwner(current->parentName, forkId);
 
-            while (ancestor) {
-                position = findInList(ancestor, forkId);
-
-                if (position) {
-                    break;
-                }
-
-                ancestor = ancestor->parentName.empty()
-                           ? nullptr
-                           : find(ancestor->parentName);
-            }
-
-            if (!ancestor) {
+            if (owner == nullptr) {
                 break;
             }
 
-            current = ancestor;
+            position = findInList(owner, forkId);
+            current = owner;
         }
 
         return result;
@@ -175,5 +191,7 @@ public:
         order.clear();
     }
 };
+
+}
 
 #endif
