@@ -4,6 +4,7 @@
 #include <string>
 #include "../storage/IRepositoryStorage.h"
 #include "../core/Config.h"
+#include "../core/Repository.h"
 #include "../exceptions/RepositoryException.h"
 #include "../exceptions/InputException.h"
 
@@ -17,9 +18,11 @@ namespace service {
 class RepositoryService {
 private:
     IRepositoryStorage& storage;
+    Repository& repository;
 
 public:
-    RepositoryService(IRepositoryStorage& repositoryStorage) : storage(repositoryStorage) {
+    RepositoryService(IRepositoryStorage& repositoryStorage, Repository& currentRepository)
+        : storage(repositoryStorage), repository(currentRepository) {
     }
 
     void requireInitialized() {
@@ -34,6 +37,7 @@ public:
         }
 
         storage.createRepository();
+        repository.reset();
 
         return "Initialized empty repository in " + storage.getRepositoryPath();
     }
