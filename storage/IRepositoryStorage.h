@@ -3,6 +3,7 @@
 
 #include <string>
 #include "../core/Config.h"
+#include "../core/Commit.h"
 #include "../core/Repository.h"
 #include "../core/StagingArea.h"
 
@@ -24,7 +25,13 @@ public:
     virtual void saveConfig(const Config& config) = 0;
     virtual void saveStaging(StagingArea& staging) = 0;
     virtual void writeStagedFile(const string& path, const string& content) = 0;
+    virtual string readStagedFile(const string& path) = 0;
     virtual void deleteStagedFile(const string& path) = 0;
+    virtual void clearStaging() = 0;
+    virtual void copyStagedFileToCommit(const string& commitId, const string& path) = 0;
+    virtual string readCommitFile(const string& commitId, const string& path) = 0;
+    virtual void saveCommit(Commit& commit) = 0;
+    virtual void saveBranch(const string& name, const string& commitId, const string& parentName, const string& forkCommitId) = 0;
 };
 
 }
