@@ -6,6 +6,7 @@
 #include "storage/WorkspaceStorage.h"
 #include "service/RepositoryService.h"
 #include "service/WorkspaceService.h"
+#include "service/CommitService.h"
 #include "view/ConsoleView.h"
 #include "exceptions/VcsException.h"
 #include "tests/DevTests.h"
@@ -45,7 +46,8 @@ int main(int argc, char* argv[]) {
 
         RepositoryService repositoryService(repositoryStorage, repository);
         WorkspaceService workspaceService(repository, workspaceStorage, repositoryStorage);
-        ConsoleView consoleView(repositoryService, workspaceService);
+        CommitService commitService(repository, repositoryStorage);
+        ConsoleView consoleView(repositoryService, workspaceService, commitService);
 
         consoleView.run();
     } catch (VcsException& e) {

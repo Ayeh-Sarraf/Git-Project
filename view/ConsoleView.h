@@ -5,6 +5,7 @@
 #include <string>
 #include "../service/RepositoryService.h"
 #include "../service/WorkspaceService.h"
+#include "../service/CommitService.h"
 #include "../exceptions/InputException.h"
 #include "../exceptions/VcsException.h"
 
@@ -20,6 +21,7 @@ private:
 
     RepositoryService& repositoryService;
     WorkspaceService& workspaceService;
+    CommitService& commitService;
 
     int splitCommand(const string& line, string parts[]) {
         int count = 0;
@@ -74,6 +76,8 @@ private:
         cout << "  git rm <file_path>" << endl;
         cout << "  git ls-files" << endl;
         cout << "  git status" << endl;
+        cout << "  git commit -m \"<message>\"" << endl;
+        cout << "  git restore [--staged] <file_path>" << endl;
         cout << "  help" << endl;
         cout << "  exit" << endl;
     }
@@ -135,14 +139,28 @@ private:
             }
 
             cout << workspaceService.status() << endl;
+        } else if (command == "commit") {
+            if (count != 4 || parts[2] != "-m") {
+                throw InputException("Usage: git commit -m \"<message>\"");
+            }
+
+            cout << commitService.commit(parts[3]) << endl;
+        } else if (command == "restore") {
+            if (count == 3) {
+                cout << workspaceService.restoreFile(parts[2], false) << endl;
+            } else if (count == 4 && (parts[2] == "--staged" || parts[2] == "-staged")) {
+                cout << workspaceService.restoreFile(parts[3], true) << endl;
+            } else {
+                throw InputException("Usage: git restore [--staged] <file_path>");
+            }
         } else {
             throw InputException("Unknown git command: " + command);
         }
     }
 
 public:
-    ConsoleView(RepositoryService& repoService, WorkspaceService& workService)
-        : repositoryService(repoService), workspaceService(workService) {
+    ConsoleView(RepositoryService& repoService, WorkspaceService& workService, CommitService& comService)
+        : repositoryService(repoService), workspaceService(workService), commitService(comService) {
     }
 
     void run() {
