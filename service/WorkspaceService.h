@@ -285,6 +285,56 @@ public:
         return "Removed " + path;
     }
 
+    string restoreFile(const string& pathText, bool stagedOnly) {
+        string path = normalizePath(pathText);
+
+        if (path == ".") {
+            throw InputException("Usage: git restore [--staged] <file_path>");
+        }
+
+        StagingArea& staging = repository.getStaging();
+        StagedEntry* entry = staging.find(path);
+
+        if (stagedOnly) {
+            if (entry == nullptr) {
+                throw WorkspaceException("File is not staged: " + pathText);
+            }
+
+            staging.remove(path);
+            storage.deleteStagedFile(path);
+            storage.saveStaging(staging);
+
+            return "Unstaged " + path;
+        }
+
+        string content = "";
+
+        if (entry != nullptr && entry->getChangeType() == DELETED) {
+            throw WorkspaceException("File is staged for deletion. Run: git restore --staged " + pathText);
+        }
+
+        if (entry != nullptr) {
+            content = storage.readStagedFile(path);
+        } else {
+            Commit* last = repository.getHeadCommit();
+            TrackedFile* lastFile = nullptr;
+
+            if (last != nullptr) {
+                lastFile = last->findFile(path);
+            }
+
+            if (lastFile == nullptr) {
+                throw WorkspaceException("File is not tracked: " + pathText);
+            }
+
+            content = storage.readCommitFile(lastFile->getSourceCommitId(), path);
+        }
+
+        workspace.writeFile(path, content);
+
+        return "Restored " + path;
+    }
+
     string listTrackedFiles() {
         AVLTree<string> tracked = buildTrackedFiles();
         MyArrayList<string> paths = tracked.keys();
