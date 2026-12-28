@@ -129,6 +129,50 @@ public:
         }
     }
 
+    MyArrayList<string> listFileNames(const string& relativeFolder) const {
+        MyArrayList<string> result;
+
+        try {
+            filesystem::path folder(fullPath(relativeFolder));
+
+            if (!filesystem::exists(folder)) {
+                return result;
+            }
+
+            for (const auto& entry : filesystem::directory_iterator(folder)) {
+                if (entry.is_regular_file()) {
+                    result.add(entry.path().filename().string());
+                }
+            }
+        } catch (filesystem::filesystem_error& e) {
+            throw StorageException("Cannot list folder: " + relativeFolder);
+        }
+
+        return result;
+    }
+
+    MyArrayList<string> listFolderNames(const string& relativeFolder) const {
+        MyArrayList<string> result;
+
+        try {
+            filesystem::path folder(fullPath(relativeFolder));
+
+            if (!filesystem::exists(folder)) {
+                return result;
+            }
+
+            for (const auto& entry : filesystem::directory_iterator(folder)) {
+                if (entry.is_directory()) {
+                    result.add(entry.path().filename().string());
+                }
+            }
+        } catch (filesystem::filesystem_error& e) {
+            throw StorageException("Cannot list folder: " + relativeFolder);
+        }
+
+        return result;
+    }
+
     MyArrayList<string> listFiles() const {
         MyArrayList<string> result;
 
