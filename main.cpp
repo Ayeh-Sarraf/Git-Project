@@ -1,20 +1,57 @@
 #include <iostream>
 #include <string>
-#include <openssl/evp.h>
-#include "datastructures/MyArrayList.h"
-#include "datastructures/AVLTree.h"
-#include "datastructures/BST.h"
-#include "datastructures/MyLinkedList.h"
-#include "datastructures/MyHashMap.h"
-#include "datastructures/MyPriorityQueue.h"
-#include "datastructures/BranchTree.h"
+#include <filesystem>
+#include "core/Repository.h"
+#include "storage/RepositoryStorage.h"
+#include "storage/WorkspaceStorage.h"
+#include "service/RepositoryService.h"
+#include "service/WorkspaceService.h"
+#include "view/ConsoleView.h"
 #include "exceptions/VcsException.h"
+#include "tests/DevTests.h"
 
 using namespace std;
-using namespace datastructures;
+using namespace core;
+using namespace storage;
+using namespace service;
+using namespace view;
 using namespace exceptions;
 
-int main()
-{
+int main(int argc, char* argv[]) {
+    string root = ".";
+
+    if (argc > 1) {
+        root = argv[1];
+    }
+
+    if (root == "--test") {
+        runDevTests();
+        return 0;
+    }
+
+    if (!filesystem::is_directory(root)) {
+        cout << "Error: folder not found: " << root << endl;
+        return 1;
+    }
+
+    try {
+        Repository repository;
+        RepositoryStorage repositoryStorage(root);
+        WorkspaceStorage workspaceStorage(root);
+
+        if (repositoryStorage.isInitialized()) {
+            repositoryStorage.loadRepository(repository);
+        }
+
+        RepositoryService repositoryService(repositoryStorage, repository);
+        WorkspaceService workspaceService(repository, workspaceStorage, repositoryStorage);
+        ConsoleView consoleView(repositoryService, workspaceService);
+
+        consoleView.run();
+    } catch (VcsException& e) {
+        cout << "Error: " << e.what() << endl;
+        return 1;
+    }
+
     return 0;
 }

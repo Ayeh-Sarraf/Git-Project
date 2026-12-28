@@ -4,6 +4,7 @@
 #include <iostream>
 #include <string>
 #include "../service/RepositoryService.h"
+#include "../service/WorkspaceService.h"
 #include "../exceptions/InputException.h"
 #include "../exceptions/VcsException.h"
 
@@ -18,6 +19,7 @@ private:
     static const int MAX_PARTS = 20;
 
     RepositoryService& repositoryService;
+    WorkspaceService& workspaceService;
 
     int splitCommand(const string& line, string parts[]) {
         int count = 0;
@@ -68,6 +70,10 @@ private:
         cout << "Commands:" << endl;
         cout << "  git init" << endl;
         cout << "  git register <name> <email>" << endl;
+        cout << "  git add <path | .>" << endl;
+        cout << "  git rm <file_path>" << endl;
+        cout << "  git ls-files" << endl;
+        cout << "  git status" << endl;
         cout << "  help" << endl;
         cout << "  exit" << endl;
     }
@@ -105,13 +111,38 @@ private:
             }
 
             cout << repositoryService.registerUser(parts[2], parts[3]) << endl;
+        } else if (command == "add") {
+            if (count != 3) {
+                throw InputException("Usage: git add <path | .>");
+            }
+
+            cout << workspaceService.add(parts[2]) << endl;
+        } else if (command == "rm") {
+            if (count != 3) {
+                throw InputException("Usage: git rm <file_path>");
+            }
+
+            cout << workspaceService.removeFile(parts[2]) << endl;
+        } else if (command == "ls-files") {
+            if (count != 2) {
+                throw InputException("Usage: git ls-files");
+            }
+
+            cout << workspaceService.listTrackedFiles() << endl;
+        } else if (command == "status") {
+            if (count != 2) {
+                throw InputException("Usage: git status");
+            }
+
+            cout << workspaceService.status() << endl;
         } else {
             throw InputException("Unknown git command: " + command);
         }
     }
 
 public:
-    ConsoleView(RepositoryService& service) : repositoryService(service) {
+    ConsoleView(RepositoryService& repoService, WorkspaceService& workService)
+        : repositoryService(repoService), workspaceService(workService) {
     }
 
     void run() {
