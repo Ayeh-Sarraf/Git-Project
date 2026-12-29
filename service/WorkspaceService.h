@@ -130,6 +130,54 @@ private:
         }
     }
 
+    void collectStatus(MyArrayList<string>& stagedLines, MyArrayList<string>& modified,
+                       MyArrayList<string>& deleted, MyArrayList<string>& untracked) {
+        AVLTree<string> tracked = buildTrackedFiles();
+        MyArrayList<string> workFiles = workspace.listFiles();
+        AVLTree<string> workHashes;
+
+        for (int i = 0; i < workFiles.size(); i++) {
+            string path = workFiles.get(i);
+            workHashes.insert(path, Hasher::hashBlob(workspace.readFile(path)));
+        }
+
+        MyArrayList<StagedEntry> entries = repository.getStaging().getEntries();
+
+        for (int i = 0; i < entries.size(); i++) {
+            StagedEntry entry = entries.get(i);
+            string label = "modified";
+
+            if (entry.getChangeType() == ADDED) {
+                label = "new";
+            } else if (entry.getChangeType() == DELETED) {
+                label = "deleted";
+            }
+
+            stagedLines.add(label + ": " + entry.getPath());
+        }
+
+        MyArrayList<string> workPaths = workHashes.keys();
+
+        for (int i = 0; i < workPaths.size(); i++) {
+            string path = workPaths.get(i);
+            string* trackedHash = tracked.find(path);
+
+            if (trackedHash == nullptr) {
+                untracked.add(path);
+            } else if (*trackedHash != *workHashes.find(path)) {
+                modified.add(path);
+            }
+        }
+
+        MyArrayList<string> trackedPaths = tracked.keys();
+
+        for (int i = 0; i < trackedPaths.size(); i++) {
+            if (!workHashes.contains(trackedPaths.get(i))) {
+                deleted.add(trackedPaths.get(i));
+            }
+        }
+    }
+
 public:
     WorkspaceService(Repository& currentRepository, IWorkspaceStorage& workspaceStorage, IRepositoryStorage& repositoryStorage)
         : repository(currentRepository), workspace(workspaceStorage), storage(repositoryStorage) {
@@ -365,54 +413,12 @@ public:
             text = "On branch " + repository.getHeadName();
         }
 
-        AVLTree<string> tracked = buildTrackedFiles();
-        MyArrayList<string> workFiles = workspace.listFiles();
-        AVLTree<string> workHashes;
-
-        for (int i = 0; i < workFiles.size(); i++) {
-            string path = workFiles.get(i);
-            workHashes.insert(path, Hasher::hashBlob(workspace.readFile(path)));
-        }
-
         MyArrayList<string> stagedLines;
-        MyArrayList<StagedEntry> entries = repository.getStaging().getEntries();
-
-        for (int i = 0; i < entries.size(); i++) {
-            StagedEntry entry = entries.get(i);
-            string label = "modified";
-
-            if (entry.getChangeType() == ADDED) {
-                label = "new";
-            } else if (entry.getChangeType() == DELETED) {
-                label = "deleted";
-            }
-
-            stagedLines.add(label + ": " + entry.getPath());
-        }
-
         MyArrayList<string> modified;
-        MyArrayList<string> untracked;
         MyArrayList<string> deleted;
-        MyArrayList<string> workPaths = workHashes.keys();
+        MyArrayList<string> untracked;
 
-        for (int i = 0; i < workPaths.size(); i++) {
-            string path = workPaths.get(i);
-            string* trackedHash = tracked.find(path);
-
-            if (trackedHash == nullptr) {
-                untracked.add(path);
-            } else if (*trackedHash != *workHashes.find(path)) {
-                modified.add(path);
-            }
-        }
-
-        MyArrayList<string> trackedPaths = tracked.keys();
-
-        for (int i = 0; i < trackedPaths.size(); i++) {
-            if (!workHashes.contains(trackedPaths.get(i))) {
-                deleted.add(trackedPaths.get(i));
-            }
-        }
+        collectStatus(stagedLines, modified, deleted, untracked);
 
         if (stagedLines.isEmpty() && modified.isEmpty() && deleted.isEmpty() && untracked.isEmpty()) {
             return text + "\nNothing to commit, working area clean";
@@ -424,6 +430,28 @@ public:
         addSection(text, "Untracked", untracked);
 
         return text;
+    }
+
+    void requireClean() {
+        MyArrayList<string> stagedLines;
+        MyArrayList<string> modified;
+        MyArrayList<string> deleted;
+        MyArrayList<string> untracked;
+
+        collectStatus(stagedLines, modified, deleted, untracked);
+
+        if (stagedLines.isEmpty() && modified.isEmpty() && deleted.isEmpty() && untracked.isEmpty()) {
+            return;
+        }
+
+        string message = "Working area is not clean: ";
+        message = message + to_string(stagedLines.size()) + " staged, ";
+        message = message + to_string(modified.size()) + " modified, ";
+        message = message + to_string(deleted.size()) + " deleted, ";
+        message = message + to_string(untracked.size()) + " untracked. ";
+        message = message + "Commit or discard them first";
+
+        throw WorkspaceException(message);
     }
 };
 
