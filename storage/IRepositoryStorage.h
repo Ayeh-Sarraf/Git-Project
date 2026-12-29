@@ -31,6 +31,7 @@ public:
     virtual void copyStagedFileToCommit(const string& commitId, const string& path) = 0;
     virtual string readCommitFile(const string& commitId, const string& path) = 0;
     virtual void saveCommit(Commit& commit) = 0;
+    virtual void saveHead(const string& name, bool detached) = 0;
     virtual void saveBranch(const string& name, const string& commitId, const string& parentName, const string& forkCommitId) = 0;
 };
 

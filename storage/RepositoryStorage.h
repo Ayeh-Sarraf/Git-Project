@@ -372,6 +372,14 @@ public:
         manager.writeFile(".mygit/commits/" + commit.getId() + "/meta", text);
     }
 
+    void saveHead(const string& name, bool detached) override {
+        if (detached) {
+            manager.writeFile(".mygit/HEAD", name);
+        } else {
+            manager.writeFile(".mygit/HEAD", "ref: " + name);
+        }
+    }
+
     void saveBranch(const string& name, const string& commitId, const string& parentName, const string& forkCommitId) override {
         string text = "commit=" + commitId + "\n";
         text = text + "parent=" + parentName + "\n";
