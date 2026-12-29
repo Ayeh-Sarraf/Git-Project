@@ -6,6 +6,8 @@
 #include "../service/RepositoryService.h"
 #include "../service/WorkspaceService.h"
 #include "../service/CommitService.h"
+#include "../service/HistoryService.h"
+#include "../service/BranchService.h"
 #include "../exceptions/InputException.h"
 #include "../exceptions/VcsException.h"
 
@@ -22,6 +24,8 @@ private:
     RepositoryService& repositoryService;
     WorkspaceService& workspaceService;
     CommitService& commitService;
+    HistoryService& historyService;
+    BranchService& branchService;
 
     int splitCommand(const string& line, string parts[]) {
         int count = 0;
@@ -78,6 +82,11 @@ private:
         cout << "  git status" << endl;
         cout << "  git commit -m \"<message>\"" << endl;
         cout << "  git restore [--staged] <file_path>" << endl;
+        cout << "  git branch [<branch_name>]" << endl;
+        cout << "  git checkout <branch_name | commit_id>" << endl;
+        cout << "  git log" << endl;
+        cout << "  git show <commit_id>" << endl;
+        cout << "  git search \"<keyword>\"" << endl;
         cout << "  help" << endl;
         cout << "  exit" << endl;
     }
@@ -153,14 +162,48 @@ private:
             } else {
                 throw InputException("Usage: git restore [--staged] <file_path>");
             }
+        } else if (command == "branch") {
+            if (count == 2) {
+                cout << branchService.listBranches() << endl;
+            } else if (count == 3) {
+                cout << branchService.createBranch(parts[2]) << endl;
+            } else {
+                throw InputException("Usage: git branch [<branch_name>]");
+            }
+        } else if (command == "checkout") {
+            if (count != 3) {
+                throw InputException("Usage: git checkout <branch_name | commit_id>");
+            }
+
+            cout << branchService.checkout(parts[2]) << endl;
+        } else if (command == "log") {
+            if (count != 2) {
+                throw InputException("Usage: git log");
+            }
+
+            cout << historyService.log() << endl;
+        } else if (command == "show") {
+            if (count != 3) {
+                throw InputException("Usage: git show <commit_id>");
+            }
+
+            cout << historyService.show(parts[2]) << endl;
+        } else if (command == "search") {
+            if (count != 3) {
+                throw InputException("Usage: git search \"<keyword>\"");
+            }
+
+            cout << historyService.search(parts[2]) << endl;
         } else {
             throw InputException("Unknown git command: " + command);
         }
     }
 
 public:
-    ConsoleView(RepositoryService& repoService, WorkspaceService& workService, CommitService& comService)
-        : repositoryService(repoService), workspaceService(workService), commitService(comService) {
+    ConsoleView(RepositoryService& repoService, WorkspaceService& workService, CommitService& comService,
+                HistoryService& histService, BranchService& brService)
+        : repositoryService(repoService), workspaceService(workService), commitService(comService),
+          historyService(histService), branchService(brService) {
     }
 
     void run() {

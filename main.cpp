@@ -7,6 +7,8 @@
 #include "service/RepositoryService.h"
 #include "service/WorkspaceService.h"
 #include "service/CommitService.h"
+#include "service/HistoryService.h"
+#include "service/BranchService.h"
 #include "view/ConsoleView.h"
 #include "exceptions/VcsException.h"
 #include "tests/DevTests.h"
@@ -47,7 +49,9 @@ int main(int argc, char* argv[]) {
         RepositoryService repositoryService(repositoryStorage, repository);
         WorkspaceService workspaceService(repository, workspaceStorage, repositoryStorage);
         CommitService commitService(repository, repositoryStorage);
-        ConsoleView consoleView(repositoryService, workspaceService, commitService);
+        HistoryService historyService(repository);
+        BranchService branchService(repository, workspaceStorage, repositoryStorage, workspaceService);
+        ConsoleView consoleView(repositoryService, workspaceService, commitService, historyService, branchService);
 
         consoleView.run();
     } catch (VcsException& e) {
