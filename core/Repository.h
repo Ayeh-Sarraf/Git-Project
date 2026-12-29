@@ -4,6 +4,7 @@
 #include <string>
 #include "Commit.h"
 #include "StagingArea.h"
+#include "MergeState.h"
 #include "../datastructures/BST.h"
 #include "../datastructures/BranchTree.h"
 #include "../datastructures/MyHashMap.h"
@@ -19,6 +20,7 @@ private:
     BranchTree branchTree;
     MyHashMap<string> refTable;
     StagingArea staging;
+    MergeState mergeState;
     string headName;
     bool detached;
 
@@ -32,6 +34,7 @@ public:
         branchTree.clear();
         refTable.clear();
         staging.clear();
+        mergeState.clear();
         branchTree.addRoot("main");
         headName = "main";
         detached = false;
@@ -51,6 +54,10 @@ public:
 
     StagingArea& getStaging() {
         return staging;
+    }
+
+    MergeState& getMergeState() {
+        return mergeState;
     }
 
     string getHeadName() const {
