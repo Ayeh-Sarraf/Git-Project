@@ -219,6 +219,46 @@ private:
         }
     }
 
+    void loadMergeState(MergeState& state) {
+        if (!manager.exists(".mygit/STATE_MERGE")) {
+            return;
+        }
+
+        MyArrayList<string> lines = TextUtils::splitLines(manager.readFile(".mygit/STATE_MERGE"));
+        string source = "";
+        string base = "";
+        string sourceCommit = "";
+        MyArrayList<string> conflicts;
+
+        for (int i = 0; i < lines.size(); i++) {
+            string line = lines.get(i);
+            int position = line.find('=');
+
+            if (position == (int)string::npos) {
+                continue;
+            }
+
+            string key = line.substr(0, position);
+            string value = line.substr(position + 1);
+
+            if (key == "source") {
+                source = value;
+            } else if (key == "base") {
+                base = value;
+            } else if (key == "sourceCommit") {
+                sourceCommit = value;
+            } else if (key == "conflict") {
+                conflicts.add(value);
+            }
+        }
+
+        state.start(source, base, sourceCommit);
+
+        for (int i = 0; i < conflicts.size(); i++) {
+            state.addConflict(conflicts.get(i));
+        }
+    }
+
     void loadStaging(StagingArea& staging) {
         if (!manager.exists(".mygit/staging/INDEX")) {
             return;
@@ -269,6 +309,7 @@ public:
         loadCommits(repository);
         loadBranches(repository);
         loadStaging(repository.getStaging());
+        loadMergeState(repository.getMergeState());
     }
 
     Config loadConfig() override {
@@ -370,6 +411,24 @@ public:
         }
 
         manager.writeFile(".mygit/commits/" + commit.getId() + "/meta", text);
+    }
+
+    void saveMergeState(MergeState& state) override {
+        string text = "source=" + state.getSourceBranch() + "\n";
+        text = text + "base=" + state.getBaseCommitId() + "\n";
+        text = text + "sourceCommit=" + state.getSourceCommitId() + "\n";
+
+        MyArrayList<string> conflicts = state.getConflicts();
+
+        for (int i = 0; i < conflicts.size(); i++) {
+            text = text + "conflict=" + conflicts.get(i) + "\n";
+        }
+
+        manager.writeFile(".mygit/STATE_MERGE", text);
+    }
+
+    void clearMergeState() override {
+        manager.deleteFile(".mygit/STATE_MERGE");
     }
 
     void saveHead(const string& name, bool detached) override {

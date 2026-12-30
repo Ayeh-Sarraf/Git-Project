@@ -4,6 +4,7 @@
 #include <string>
 #include "../core/Config.h"
 #include "../core/Commit.h"
+#include "../core/MergeState.h"
 #include "../core/Repository.h"
 #include "../core/StagingArea.h"
 
@@ -31,6 +32,8 @@ public:
     virtual void copyStagedFileToCommit(const string& commitId, const string& path) = 0;
     virtual string readCommitFile(const string& commitId, const string& path) = 0;
     virtual void saveCommit(Commit& commit) = 0;
+    virtual void saveMergeState(MergeState& state) = 0;
+    virtual void clearMergeState() = 0;
     virtual void saveHead(const string& name, bool detached) = 0;
     virtual void saveBranch(const string& name, const string& commitId, const string& parentName, const string& forkCommitId) = 0;
 };
