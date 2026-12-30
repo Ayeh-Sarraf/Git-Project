@@ -12,6 +12,7 @@
 #include "../datastructures/MyArrayList.h"
 #include "../exceptions/InputException.h"
 #include "../exceptions/CommitException.h"
+#include "../exceptions/MergeException.h"
 
 using namespace std;
 using namespace core;
@@ -32,12 +33,7 @@ private:
         return chrono::duration_cast<chrono::milliseconds>(now).count();
     }
 
-public:
-    CommitService(Repository& currentRepository, IRepositoryStorage& repositoryStorage)
-        : repository(currentRepository), storage(repositoryStorage) {
-    }
-
-    string commit(const string& message) {
+    string createCommit(const string& message, bool allowEmpty) {
         if (message == "") {
             throw InputException("Commit message cannot be empty");
         }
@@ -48,7 +44,7 @@ public:
 
         StagingArea& staging = repository.getStaging();
 
-        if (staging.isEmpty()) {
+        if (staging.isEmpty() && !allowEmpty) {
             throw CommitException("Nothing to commit: staging area is empty");
         }
 
@@ -125,6 +121,22 @@ public:
         storage.clearStaging();
 
         return "[" + branchName + " " + id.substr(0, 7) + "] " + message;
+    }
+public:
+    CommitService(Repository& currentRepository, IRepositoryStorage& repositoryStorage)
+        : repository(currentRepository), storage(repositoryStorage) {
+    }
+
+    string commit(const string& message) {
+        if (repository.getMergeState().isActive()) {
+            throw MergeException("Merge in progress: resolve the conflicts first");
+        }
+
+        return createCommit(message, false);
+    }
+
+    string commitMerge(const string& message) {
+        return createCommit(message, true);
     }
 };
 

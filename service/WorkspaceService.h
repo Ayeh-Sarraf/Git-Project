@@ -6,6 +6,7 @@
 #include "../storage/IRepositoryStorage.h"
 #include "../core/Repository.h"
 #include "../core/ChangeType.h"
+#include "../core/MergeState.h"
 #include "../algorithms/Hasher.h"
 #include "../datastructures/AVLTree.h"
 #include "../datastructures/MyArrayList.h"
@@ -26,54 +27,6 @@ private:
     Repository& repository;
     IWorkspaceStorage& workspace;
     IRepositoryStorage& storage;
-
-    string normalizePath(const string& input) {
-        string path = "";
-
-        for (int i = 0; i < (int)input.size(); i++) {
-            if (input[i] == '\\') {
-                path = path + '/';
-            } else {
-                path = path + input[i];
-            }
-        }
-
-        while (path.size() >= 2 && path.substr(0, 2) == "./") {
-            path = path.substr(2);
-        }
-
-        while (path.size() > 1 && path.back() == '/') {
-            path.pop_back();
-        }
-
-        if (path == "") {
-            throw InputException("Path cannot be empty");
-        }
-
-        if (path == ".") {
-            return path;
-        }
-
-        if (path[0] == '/' || path.find(':') != string::npos) {
-            throw InputException("Path must be inside the project folder");
-        }
-
-        bool jumpsOut = path == ".." || path.rfind("../", 0) == 0;
-
-        if (path.find("/../") != string::npos) {
-            jumpsOut = true;
-        }
-
-        if (path.size() >= 3 && path.substr(path.size() - 3) == "/..") {
-            jumpsOut = true;
-        }
-
-        if (jumpsOut) {
-            throw InputException("Path must be inside the project folder");
-        }
-
-        return path;
-    }
 
     bool pathMatches(const string& filePath, const string& target) {
         if (target == ".") {
@@ -179,8 +132,98 @@ private:
     }
 
 public:
+    string normalizePath(const string& input) {
+        string path = "";
+
+        for (int i = 0; i < (int)input.size(); i++) {
+            if (input[i] == '\\') {
+                path = path + '/';
+            } else {
+                path = path + input[i];
+            }
+        }
+
+        while (path.size() >= 2 && path.substr(0, 2) == "./") {
+            path = path.substr(2);
+        }
+
+        while (path.size() > 1 && path.back() == '/') {
+            path.pop_back();
+        }
+
+        if (path == "") {
+            throw InputException("Path cannot be empty");
+        }
+
+        if (path == ".") {
+            return path;
+        }
+
+        if (path[0] == '/' || path.find(':') != string::npos) {
+            throw InputException("Path must be inside the project folder");
+        }
+
+        bool jumpsOut = path == ".." || path.rfind("../", 0) == 0;
+
+        if (path.find("/../") != string::npos) {
+            jumpsOut = true;
+        }
+
+        if (path.size() >= 3 && path.substr(path.size() - 3) == "/..") {
+            jumpsOut = true;
+        }
+
+        if (jumpsOut) {
+            throw InputException("Path must be inside the project folder");
+        }
+
+        return path;
+    }
+
     WorkspaceService(Repository& currentRepository, IWorkspaceStorage& workspaceStorage, IRepositoryStorage& repositoryStorage)
         : repository(currentRepository), workspace(workspaceStorage), storage(repositoryStorage) {
+    }
+
+    void stageContent(const string& path, const string& content) {
+        StagingArea& staging = repository.getStaging();
+        Commit* last = repository.getHeadCommit();
+        string hash = Hasher::hashBlob(content);
+
+        TrackedFile* lastFile = nullptr;
+
+        if (last != nullptr) {
+            lastFile = last->findFile(path);
+        }
+
+        if (lastFile != nullptr && lastFile->getHash() == hash) {
+            staging.remove(path);
+            storage.deleteStagedFile(path);
+        } else {
+            string changeType = ADDED;
+
+            if (lastFile != nullptr) {
+                changeType = MODIFIED;
+            }
+
+            staging.put(path, changeType, hash);
+            storage.writeStagedFile(path, content);
+        }
+
+        storage.saveStaging(staging);
+    }
+
+    void stageDeletion(const string& path) {
+        StagingArea& staging = repository.getStaging();
+        Commit* last = repository.getHeadCommit();
+
+        if (last != nullptr && last->findFile(path) != nullptr) {
+            staging.put(path, DELETED, "");
+        } else {
+            staging.remove(path);
+        }
+
+        storage.deleteStagedFile(path);
+        storage.saveStaging(staging);
     }
 
     string add(const string& pathText) {
@@ -420,7 +463,13 @@ public:
 
         collectStatus(stagedLines, modified, deleted, untracked);
 
-        if (stagedLines.isEmpty() && modified.isEmpty() && deleted.isEmpty() && untracked.isEmpty()) {
+        MergeState& mergeState = repository.getMergeState();
+
+        if (mergeState.isActive()) {
+            text = text + "\nMerge in progress: branch '" + mergeState.getSourceBranch() + "'";
+            MyArrayList<string> conflicts = mergeState.getConflicts();
+            addSection(text, "Unresolved conflicts", conflicts);
+        } else if (stagedLines.isEmpty() && modified.isEmpty() && deleted.isEmpty() && untracked.isEmpty()) {
             return text + "\nNothing to commit, working area clean";
         }
 

@@ -11,6 +11,7 @@
 #include "../datastructures/MyArrayList.h"
 #include "../exceptions/InputException.h"
 #include "../exceptions/BranchException.h"
+#include "../exceptions/MergeException.h"
 
 using namespace std;
 using namespace core;
@@ -115,6 +116,10 @@ public:
 
         if (repository.getCommits().isEmpty()) {
             throw BranchException("No commits yet: make a commit first");
+        }
+
+        if (repository.getMergeState().isActive()) {
+            throw MergeException("Merge in progress: resolve the conflicts first");
         }
 
         BranchTree& branchTree = repository.getBranchTree();
