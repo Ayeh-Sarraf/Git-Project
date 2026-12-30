@@ -9,6 +9,8 @@
 #include "service/CommitService.h"
 #include "service/HistoryService.h"
 #include "service/BranchService.h"
+#include "service/MergeService.h"
+#include "service/RevertService.h"
 #include "view/ConsoleView.h"
 #include "exceptions/VcsException.h"
 #include "tests/DevTests.h"
@@ -51,7 +53,10 @@ int main(int argc, char* argv[]) {
         CommitService commitService(repository, repositoryStorage);
         HistoryService historyService(repository);
         BranchService branchService(repository, workspaceStorage, repositoryStorage, workspaceService);
-        ConsoleView consoleView(repositoryService, workspaceService, commitService, historyService, branchService);
+        MergeService mergeService(repository, workspaceStorage, repositoryStorage, workspaceService, commitService);
+        RevertService revertService(repository, workspaceStorage, repositoryStorage, workspaceService, commitService);
+        ConsoleView consoleView(repositoryService, workspaceService, commitService, historyService,
+                                branchService, mergeService, revertService);
 
         consoleView.run();
     } catch (VcsException& e) {

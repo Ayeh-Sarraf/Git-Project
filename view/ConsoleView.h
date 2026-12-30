@@ -8,6 +8,8 @@
 #include "../service/CommitService.h"
 #include "../service/HistoryService.h"
 #include "../service/BranchService.h"
+#include "../service/MergeService.h"
+#include "../service/RevertService.h"
 #include "../exceptions/InputException.h"
 #include "../exceptions/VcsException.h"
 
@@ -26,6 +28,8 @@ private:
     CommitService& commitService;
     HistoryService& historyService;
     BranchService& branchService;
+    MergeService& mergeService;
+    RevertService& revertService;
 
     int splitCommand(const string& line, string parts[]) {
         int count = 0;
@@ -84,6 +88,10 @@ private:
         cout << "  git restore [--staged] <file_path>" << endl;
         cout << "  git branch [<branch_name>]" << endl;
         cout << "  git checkout <branch_name | commit_id>" << endl;
+        cout << "  git merge <source_branch>" << endl;
+        cout << "  git merge --abort" << endl;
+        cout << "  git conflict resolve <file_path> -use <ours | theirs | manual>" << endl;
+        cout << "  git revert <commit_id>" << endl;
         cout << "  git log" << endl;
         cout << "  git show <commit_id>" << endl;
         cout << "  git search \"<keyword>\"" << endl;
@@ -176,6 +184,26 @@ private:
             }
 
             cout << branchService.checkout(parts[2]) << endl;
+        } else if (command == "merge") {
+            if (count == 3 && (parts[2] == "--abort" || parts[2] == "-abort")) {
+                cout << mergeService.abortMerge() << endl;
+            } else if (count == 3) {
+                cout << mergeService.merge(parts[2]) << endl;
+            } else {
+                throw InputException("Usage: git merge <source_branch> | git merge --abort");
+            }
+        } else if (command == "conflict") {
+            if (count != 6 || parts[2] != "resolve" || (parts[4] != "-use" && parts[4] != "--use")) {
+                throw InputException("Usage: git conflict resolve <file_path> -use <ours | theirs | manual>");
+            }
+
+            cout << mergeService.resolveConflict(parts[3], parts[5]) << endl;
+        } else if (command == "revert") {
+            if (count != 3) {
+                throw InputException("Usage: git revert <commit_id>");
+            }
+
+            cout << revertService.revert(parts[2]) << endl;
         } else if (command == "log") {
             if (count != 2) {
                 throw InputException("Usage: git log");
@@ -201,9 +229,11 @@ private:
 
 public:
     ConsoleView(RepositoryService& repoService, WorkspaceService& workService, CommitService& comService,
-                HistoryService& histService, BranchService& brService)
+                HistoryService& histService, BranchService& brService,
+                MergeService& mrgService, RevertService& revService)
         : repositoryService(repoService), workspaceService(workService), commitService(comService),
-          historyService(histService), branchService(brService) {
+          historyService(histService), branchService(brService), mergeService(mrgService),
+          revertService(revService) {
     }
 
     void run() {
