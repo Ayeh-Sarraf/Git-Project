@@ -102,6 +102,7 @@ private:
         cout << "  git pull <branch_name>" << endl;
         cout << "  git pull-request <source> <target> -m \"<title>\"" << endl;
         cout << "  git pull-request -list | -reject <id> | -accept <id>" << endl;
+        cout << "  git search-prefix \"<prefix>\"" << endl;
         cout << "  git log" << endl;
         cout << "  git show <commit_id>" << endl;
         cout << "  git search \"<keyword>\"" << endl;
@@ -281,6 +282,12 @@ private:
             }
 
             cout << historyService.show(parts[2]) << endl;
+        } else if (command == "search-prefix") {
+            if (count != 3) {
+                throw InputException("Usage: git search-prefix \"<prefix>\"");
+            }
+
+            cout << historyService.searchPrefix(parts[2]) << endl;
         } else if (command == "search") {
             if (count != 3) {
                 throw InputException("Usage: git search \"<keyword>\"");

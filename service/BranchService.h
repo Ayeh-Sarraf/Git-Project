@@ -73,38 +73,63 @@ public:
         string parentName = repository.getHeadName();
 
         branchTree.addBranch(name, parentName, headId);
+        repository.indexBranch(name);
         repository.getRefTable().put(name, headId);
         storage.saveBranch(name, headId, parentName, headId);
 
         return "Created branch " + name;
     }
 
-    string listBranches() {
-        MyArrayList<string> names = repository.getBranchTree().getNames();
-        AVLTree<int> sorted;
+    string describeBranch(BranchTree::BranchNode* node) {
+        string text = node->name;
 
-        for (int i = 0; i < names.size(); i++) {
-            sorted.insert(names.get(i), 0);
+        if (!repository.isDetached() && node->name == repository.getHeadName()) {
+            text = text + " *";
         }
 
-        MyArrayList<string> sortedNames = sorted.keys();
+        if (node->forkCommitId != "") {
+            text = text + " (fork at " + node->forkCommitId.substr(0, 7) + ")";
+        }
+
+        return text;
+    }
+
+    void drawChildren(BranchTree::BranchNode* node, const string& prefix, string& text) {
+        AVLTree<int> sortedNames;
+
+        for (int i = 0; i < node->children.size(); i++) {
+            sortedNames.insert(node->children.get(i)->name, 0);
+        }
+
+        MyArrayList<string> names = sortedNames.keys();
+
+        for (int i = 0; i < names.size(); i++) {
+            BranchTree::BranchNode* child = repository.getBranchTree().find(names.get(i));
+            bool isLast = i == names.size() - 1;
+
+            string connector = "|-- ";
+            string nextPrefix = prefix + "|   ";
+
+            if (isLast) {
+                connector = "`-- ";
+                nextPrefix = prefix + "    ";
+            }
+
+            text = text + "\n" + prefix + connector + describeBranch(child);
+            drawChildren(child, nextPrefix, text);
+        }
+    }
+
+    string listBranches() {
+        BranchTree::BranchNode* root = repository.getBranchTree().find("main");
         string text = "";
 
         if (repository.isDetached()) {
-            text = "* (HEAD detached at " + repository.getHeadName().substr(0, 7) + ")";
+            text = "(HEAD detached at " + repository.getHeadName().substr(0, 7) + ")\n";
         }
 
-        for (int i = 0; i < sortedNames.size(); i++) {
-            if (text != "") {
-                text = text + "\n";
-            }
-
-            if (!repository.isDetached() && sortedNames.get(i) == repository.getHeadName()) {
-                text = text + "* " + sortedNames.get(i);
-            } else {
-                text = text + "  " + sortedNames.get(i);
-            }
-        }
+        text = text + describeBranch(root);
+        drawChildren(root, "", text);
 
         return text;
     }
