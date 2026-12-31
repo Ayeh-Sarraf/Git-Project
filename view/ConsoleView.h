@@ -10,6 +10,8 @@
 #include "../service/BranchService.h"
 #include "../service/MergeService.h"
 #include "../service/RevertService.h"
+#include "../service/RemoteService.h"
+#include "../service/PullRequestService.h"
 #include "../exceptions/InputException.h"
 #include "../exceptions/VcsException.h"
 
@@ -30,6 +32,8 @@ private:
     BranchService& branchService;
     MergeService& mergeService;
     RevertService& revertService;
+    RemoteService& remoteService;
+    PullRequestService& pullRequestService;
 
     int splitCommand(const string& line, string parts[]) {
         int count = 0;
@@ -92,11 +96,43 @@ private:
         cout << "  git merge --abort" << endl;
         cout << "  git conflict resolve <file_path> -use <ours | theirs | manual>" << endl;
         cout << "  git revert <commit_id>" << endl;
+        cout << "  git remote <remote_path>" << endl;
+        cout << "  git clone <remote_path> <local_path>" << endl;
+        cout << "  git push <branch_name>" << endl;
+        cout << "  git pull <branch_name>" << endl;
+        cout << "  git pull-request <source> <target> -m \"<title>\"" << endl;
+        cout << "  git pull-request -list | -reject <id> | -accept <id>" << endl;
         cout << "  git log" << endl;
         cout << "  git show <commit_id>" << endl;
         cout << "  git search \"<keyword>\"" << endl;
         cout << "  help" << endl;
         cout << "  exit" << endl;
+    }
+
+    bool isOption(const string& text, const string& name) {
+        return text == "-" + name || text == "--" + name;
+    }
+
+    int parseId(const string& text) {
+        try {
+            return stoi(text);
+        } catch (exception& e) {
+            throw InputException("Invalid pull request id: " + text);
+        }
+    }
+
+    void executePullRequest(string parts[], int count) {
+        if (count == 3 && isOption(parts[2], "list")) {
+            cout << pullRequestService.list() << endl;
+        } else if (count == 4 && isOption(parts[2], "reject")) {
+            cout << pullRequestService.reject(parseId(parts[3])) << endl;
+        } else if (count == 4 && isOption(parts[2], "accept")) {
+            cout << pullRequestService.accept(parseId(parts[3])) << endl;
+        } else if (count == 6 && parts[4] == "-m") {
+            cout << pullRequestService.create(parts[2], parts[3], parts[5]) << endl;
+        } else {
+            throw InputException("Usage: git pull-request <source> <target> -m \"<title>\" | -list | -reject <id> | -accept <id>");
+        }
     }
 
     void execute(string parts[], int count) {
@@ -121,6 +157,15 @@ private:
 
         if (command == "init") {
             cout << repositoryService.initRepository() << endl;
+            return;
+        }
+
+        if (command == "clone") {
+            if (count != 4) {
+                throw InputException("Usage: git clone <remote_path> <local_path>");
+            }
+
+            cout << remoteService.cloneRepository(parts[2], parts[3]) << endl;
             return;
         }
 
@@ -204,6 +249,26 @@ private:
             }
 
             cout << revertService.revert(parts[2]) << endl;
+        } else if (command == "remote") {
+            if (count != 3) {
+                throw InputException("Usage: git remote <remote_path>");
+            }
+
+            cout << remoteService.setRemote(parts[2]) << endl;
+        } else if (command == "push") {
+            if (count != 3) {
+                throw InputException("Usage: git push <branch_name>");
+            }
+
+            cout << remoteService.push(parts[2]) << endl;
+        } else if (command == "pull") {
+            if (count != 3) {
+                throw InputException("Usage: git pull <branch_name>");
+            }
+
+            cout << remoteService.pull(parts[2]) << endl;
+        } else if (command == "pull-request") {
+            executePullRequest(parts, count);
         } else if (command == "log") {
             if (count != 2) {
                 throw InputException("Usage: git log");
@@ -230,10 +295,11 @@ private:
 public:
     ConsoleView(RepositoryService& repoService, WorkspaceService& workService, CommitService& comService,
                 HistoryService& histService, BranchService& brService,
-                MergeService& mrgService, RevertService& revService)
+                MergeService& mrgService, RevertService& revService,
+                RemoteService& remService, PullRequestService& prService)
         : repositoryService(repoService), workspaceService(workService), commitService(comService),
           historyService(histService), branchService(brService), mergeService(mrgService),
-          revertService(revService) {
+          revertService(revService), remoteService(remService), pullRequestService(prService) {
     }
 
     void run() {

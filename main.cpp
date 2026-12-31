@@ -4,6 +4,8 @@
 #include "core/Repository.h"
 #include "storage/RepositoryStorage.h"
 #include "storage/WorkspaceStorage.h"
+#include "storage/RemoteStorage.h"
+#include "storage/FileManager.h"
 #include "service/RepositoryService.h"
 #include "service/WorkspaceService.h"
 #include "service/CommitService.h"
@@ -11,6 +13,8 @@
 #include "service/BranchService.h"
 #include "service/MergeService.h"
 #include "service/RevertService.h"
+#include "service/RemoteService.h"
+#include "service/PullRequestService.h"
 #include "view/ConsoleView.h"
 #include "exceptions/VcsException.h"
 #include "tests/DevTests.h"
@@ -41,8 +45,10 @@ int main(int argc, char* argv[]) {
 
     try {
         Repository repository;
-        RepositoryStorage repositoryStorage(root);
-        WorkspaceStorage workspaceStorage(root);
+        FileManager fileManager(root);
+        RepositoryStorage repositoryStorage(fileManager);
+        WorkspaceStorage workspaceStorage(fileManager);
+        RemoteStorage remoteStorage(fileManager);
 
         if (repositoryStorage.isInitialized()) {
             repositoryStorage.loadRepository(repository);
@@ -55,8 +61,10 @@ int main(int argc, char* argv[]) {
         BranchService branchService(repository, workspaceStorage, repositoryStorage, workspaceService);
         MergeService mergeService(repository, workspaceStorage, repositoryStorage, workspaceService, commitService);
         RevertService revertService(repository, workspaceStorage, repositoryStorage, workspaceService, commitService);
+        RemoteService remoteService(repository, repositoryStorage, workspaceStorage, remoteStorage, workspaceService);
+        PullRequestService pullRequestService(repository, repositoryStorage, remoteStorage);
         ConsoleView consoleView(repositoryService, workspaceService, commitService, historyService,
-                                branchService, mergeService, revertService);
+                                branchService, mergeService, revertService, remoteService, pullRequestService);
 
         consoleView.run();
     } catch (VcsException& e) {
