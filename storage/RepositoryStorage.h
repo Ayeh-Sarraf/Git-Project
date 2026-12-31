@@ -113,7 +113,7 @@ private:
             }
 
             Commit commit = parseCommit(id, manager.readFile(metaPath));
-            repository.getCommits().insert(id, commit);
+            repository.addCommit(commit);
         }
     }
 
@@ -199,6 +199,7 @@ private:
             for (int i = 0; i < names.size(); i++) {
                 if (added.get(i) == 0 && tree.contains(parents.get(i))) {
                     tree.addBranch(names.get(i), parents.get(i), forks.get(i));
+                    repository.indexBranch(names.get(i));
                     added.set(i, 1);
                     remaining--;
                     progress = true;

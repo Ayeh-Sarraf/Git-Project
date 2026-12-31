@@ -256,7 +256,7 @@ public:
 
         for (int i = newIds.size() - 1; i >= 0; i--) {
             remoteStorage.copyCommitFromRemote(remotePath, newIds.get(i));
-            repository.getCommits().insert(newIds.get(i), *remote.getCommits().find(newIds.get(i)));
+            repository.addCommit(*remote.getCommits().find(newIds.get(i)));
         }
 
         string parentName = remoteNode->parentName;
@@ -264,6 +264,7 @@ public:
 
         if (localNode == nullptr) {
             tree.addBranch(branchName, parentName, forkId);
+            repository.indexBranch(branchName);
         } else {
             parentName = localNode->parentName;
             forkId = localNode->forkCommitId;

@@ -106,7 +106,7 @@ private:
 
         storage.saveCommit(newCommit);
 
-        repository.getCommits().insert(id, newCommit);
+        repository.addCommit(newCommit);
 
         string branchName = repository.getHeadName();
         BranchTree& branchTree = repository.getBranchTree();
