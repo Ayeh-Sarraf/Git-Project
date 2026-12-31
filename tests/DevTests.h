@@ -10,6 +10,7 @@
 #include "../datastructures/MyHashMap.h"
 #include "../datastructures/MyPriorityQueue.h"
 #include "../datastructures/BranchTree.h"
+#include "../datastructures/MyTrie.h"
 #include "../exceptions/VcsException.h"
 #include "../exceptions/StorageException.h"
 #include "../algorithms/Hasher.h"
@@ -377,6 +378,36 @@ void testStorage() {
     cout << "cleaned: " << !manager.exists("") << endl;
 }
 
+void testTrie() {
+    MyTrie trie;
+    trie.insert("notes", "c1");
+    trie.insert("Notebook", "c2");
+    trie.insert("note", "c1");
+    trie.insert("feature", "c3");
+    trie.insert("fix", "c4");
+    trie.insert("notes", "c1");
+
+    MyArrayList<string> found = trie.findByPrefix("NOTE");
+    cout << "note*: " << found.size() << endl;
+
+    AVLTree<int> unique;
+    for (int i = 0; i < found.size(); i++) {
+        unique.insert(found.get(i), 0);
+    }
+    MyArrayList<string> ids = unique.keys();
+    for (int i = 0; i < ids.size(); i++) {
+        cout << ids.get(i) << " ";
+    }
+    cout << endl;
+
+    cout << "f*: " << trie.findByPrefix("f").size() << endl;
+    cout << "fe*: " << trie.findByPrefix("fe").size() << endl;
+    cout << "x*: " << trie.findByPrefix("x").size() << endl;
+    cout << "all: " << trie.findByPrefix("").size() << endl;
+    trie.clear();
+    cout << "after clear: " << trie.findByPrefix("n").size() << endl;
+}
+
 void runDevTests() {
     cout << "--- array list ---" << endl;
     testArrayList();
@@ -392,6 +423,8 @@ void runDevTests() {
     testPriorityQueue();
     cout << "--- branch tree ---" << endl;
     testBranchTree();
+    cout << "--- trie ---" << endl;
+    testTrie();
     cout << "--- hasher ---" << endl;
     testHasher();
     cout << "--- core ---" << endl;
