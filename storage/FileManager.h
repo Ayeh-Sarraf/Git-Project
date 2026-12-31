@@ -35,6 +35,38 @@ public:
         return root;
     }
 
+    void setRoot(const string& rootPath) {
+        root = rootPath;
+
+        while (root.size() > 1 && (root.back() == '/' || root.back() == '\\')) {
+            root.pop_back();
+        }
+    }
+
+    string resolvePath(const string& text) const {
+        filesystem::path path(text);
+
+        if (!path.is_absolute()) {
+            path = filesystem::path(root) / path;
+        }
+
+        string result = filesystem::absolute(path).lexically_normal().generic_string();
+
+        while (result.size() > 1 && result.back() == '/') {
+            result.pop_back();
+        }
+
+        return result;
+    }
+
+    bool isEmptyDirectory() const {
+        try {
+            return filesystem::is_directory(root) && filesystem::is_empty(root);
+        } catch (filesystem::filesystem_error& e) {
+            return false;
+        }
+    }
+
     bool exists(const string& relativePath) const {
         return filesystem::exists(fullPath(relativePath));
     }
@@ -164,6 +196,28 @@ public:
             for (const auto& entry : filesystem::directory_iterator(folder)) {
                 if (entry.is_directory()) {
                     result.add(entry.path().filename().string());
+                }
+            }
+        } catch (filesystem::filesystem_error& e) {
+            throw StorageException("Cannot list folder: " + relativeFolder);
+        }
+
+        return result;
+    }
+
+    MyArrayList<string> listFilesRecursive(const string& relativeFolder) const {
+        MyArrayList<string> result;
+
+        try {
+            filesystem::path folder(fullPath(relativeFolder));
+
+            if (!filesystem::exists(folder)) {
+                return result;
+            }
+
+            for (const auto& entry : filesystem::recursive_directory_iterator(folder)) {
+                if (entry.is_regular_file()) {
+                    result.add(filesystem::relative(entry.path(), folder).generic_string());
                 }
             }
         } catch (filesystem::filesystem_error& e) {

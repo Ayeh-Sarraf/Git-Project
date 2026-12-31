@@ -18,6 +18,7 @@ public:
     virtual ~IRepositoryStorage() {
     }
 
+    virtual void switchRoot(const string& newRoot) = 0;
     virtual bool isInitialized() = 0;
     virtual string getRepositoryPath() = 0;
     virtual void createRepository() = 0;

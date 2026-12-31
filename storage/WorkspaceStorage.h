@@ -12,10 +12,10 @@ namespace storage {
 
 class WorkspaceStorage : public IWorkspaceStorage {
 private:
-    FileManager manager;
+    FileManager& manager;
 
 public:
-    WorkspaceStorage(const string& rootPath) : manager(rootPath) {
+    WorkspaceStorage(FileManager& fileManager) : manager(fileManager) {
     }
 
     MyArrayList<string> listFiles() override {

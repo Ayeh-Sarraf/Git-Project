@@ -19,7 +19,7 @@ namespace storage {
 
 class RepositoryStorage : public IRepositoryStorage {
 private:
-    FileManager manager;
+    FileManager& manager;
 
     void loadHead(Repository& repository) {
         MyArrayList<string> lines = TextUtils::splitLines(manager.readFile(".mygit/HEAD"));
@@ -284,7 +284,11 @@ private:
     }
 
 public:
-    RepositoryStorage(const string& rootPath) : manager(rootPath) {
+    RepositoryStorage(FileManager& fileManager) : manager(fileManager) {
+    }
+
+    void switchRoot(const string& newRoot) override {
+        manager.setRoot(newRoot);
     }
 
     bool isInitialized() override {
