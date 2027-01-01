@@ -240,46 +240,6 @@ public:
 
         int matched = 0;
         int changes = 0;
-        MyArrayList<string> workPaths = workSet.keys();
-
-        for (int i = 0; i < workPaths.size(); i++) {
-            string path = workPaths.get(i);
-
-            if (!pathMatches(path, target)) {
-                continue;
-            }
-
-            matched++;
-
-            string content = workspace.readFile(path);
-            string hash = Hasher::hashBlob(content);
-
-            TrackedFile* lastFile = nullptr;
-
-            if (last != nullptr) {
-                lastFile = last->findFile(path);
-            }
-
-            if (lastFile != nullptr && lastFile->getHash() == hash) {
-                if (staging.remove(path)) {
-                    storage.deleteStagedFile(path);
-                    changes++;
-                }
-
-                continue;
-            }
-
-            string changeType = ADDED;
-
-            if (lastFile != nullptr) {
-                changeType = MODIFIED;
-            }
-
-            staging.put(path, changeType, hash);
-            storage.writeStagedFile(path, content);
-            changes++;
-        }
-
         AVLTree<int> candidateSet;
 
         if (last != nullptr) {
@@ -329,6 +289,46 @@ public:
                     changes++;
                 }
             }
+        }
+
+        MyArrayList<string> workPaths = workSet.keys();
+
+        for (int i = 0; i < workPaths.size(); i++) {
+            string path = workPaths.get(i);
+
+            if (!pathMatches(path, target)) {
+                continue;
+            }
+
+            matched++;
+
+            string content = workspace.readFile(path);
+            string hash = Hasher::hashBlob(content);
+
+            TrackedFile* lastFile = nullptr;
+
+            if (last != nullptr) {
+                lastFile = last->findFile(path);
+            }
+
+            if (lastFile != nullptr && lastFile->getHash() == hash) {
+                if (staging.remove(path)) {
+                    storage.deleteStagedFile(path);
+                    changes++;
+                }
+
+                continue;
+            }
+
+            string changeType = ADDED;
+
+            if (lastFile != nullptr) {
+                changeType = MODIFIED;
+            }
+
+            staging.put(path, changeType, hash);
+            storage.writeStagedFile(path, content);
+            changes++;
         }
 
         if (matched == 0) {

@@ -236,8 +236,12 @@ public:
             }
         }
 
-        if (localNode == nullptr && !tree.contains(remoteNode->parentName)) {
-            throw RemoteException("Pull the parent branch '" + remoteNode->parentName + "' first");
+        if (localNode == nullptr) {
+            string* parentHead = repository.getRefTable().find(remoteNode->parentName);
+
+            if (parentHead == nullptr || !AncestorFinder::isAncestor(repository.getCommits(), remoteNode->forkCommitId, *parentHead)) {
+                throw RemoteException("Pull the parent branch '" + remoteNode->parentName + "' first");
+            }
         }
 
         MyArrayList<string> newIds;

@@ -380,6 +380,10 @@ public:
     void deleteStagedFile(const string& path) override {
         string stagedPath = ".mygit/staging/files/" + path;
 
+        if (!manager.isFile(stagedPath)) {
+            return;
+        }
+
         manager.deleteFile(stagedPath);
         manager.removeEmptyParents(stagedPath, ".mygit/staging/files");
     }

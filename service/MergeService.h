@@ -138,29 +138,6 @@ public:
 
         AVLTree<int> conflictSet;
 
-        MyArrayList<TrackedFile> sourceFiles = source->getFiles().values();
-
-        for (int i = 0; i < sourceFiles.size(); i++) {
-            TrackedFile sourceFile = sourceFiles.get(i);
-            string path = sourceFile.getPath();
-            TrackedFile* baseFile = base->findFile(path);
-            TrackedFile* targetFile = target->findFile(path);
-
-            if (baseFile == nullptr) {
-                if (targetFile == nullptr) {
-                    applySource(sourceFile);
-                } else if (targetFile->getHash() != sourceFile.getHash()) {
-                    conflictSet.insert(path, 0);
-                }
-            } else if (baseFile->getHash() != sourceFile.getHash()) {
-                if (targetFile != nullptr && targetFile->getHash() == baseFile->getHash()) {
-                    applySource(sourceFile);
-                } else if (targetFile == nullptr || targetFile->getHash() != sourceFile.getHash()) {
-                    conflictSet.insert(path, 0);
-                }
-            }
-        }
-
         MyArrayList<TrackedFile> baseFiles = base->getFiles().values();
 
         for (int i = 0; i < baseFiles.size(); i++) {
@@ -181,6 +158,29 @@ public:
                 applyDeletion(path);
             } else {
                 conflictSet.insert(path, 0);
+            }
+        }
+
+        MyArrayList<TrackedFile> sourceFiles = source->getFiles().values();
+
+        for (int i = 0; i < sourceFiles.size(); i++) {
+            TrackedFile sourceFile = sourceFiles.get(i);
+            string path = sourceFile.getPath();
+            TrackedFile* baseFile = base->findFile(path);
+            TrackedFile* targetFile = target->findFile(path);
+
+            if (baseFile == nullptr) {
+                if (targetFile == nullptr) {
+                    applySource(sourceFile);
+                } else if (targetFile->getHash() != sourceFile.getHash()) {
+                    conflictSet.insert(path, 0);
+                }
+            } else if (baseFile->getHash() != sourceFile.getHash()) {
+                if (targetFile != nullptr && targetFile->getHash() == baseFile->getHash()) {
+                    applySource(sourceFile);
+                } else if (targetFile == nullptr || targetFile->getHash() != sourceFile.getHash()) {
+                    conflictSet.insert(path, 0);
+                }
             }
         }
 
@@ -316,7 +316,17 @@ public:
         repository.getStaging().clear();
         storage.clearStaging();
 
+        Commit* source = repository.getCommits().find(state.getSourceCommitId());
         MyArrayList<string> paths = mergePaths.keys();
+
+        for (int i = 0; i < paths.size(); i++) {
+            string path = paths.get(i);
+            bool cameFromSource = source->findFile(path) != nullptr;
+
+            if (head->findFile(path) == nullptr && cameFromSource && workspace.fileExists(path)) {
+                workspace.deleteFile(path);
+            }
+        }
 
         for (int i = 0; i < paths.size(); i++) {
             string path = paths.get(i);
@@ -324,8 +334,6 @@ public:
 
             if (headFile != nullptr) {
                 workspace.writeFile(path, readVersion(headFile));
-            } else if (workspace.fileExists(path)) {
-                workspace.deleteFile(path);
             }
         }
 

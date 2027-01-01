@@ -71,6 +71,10 @@ public:
         return filesystem::exists(fullPath(relativePath));
     }
 
+    bool isFile(const string& relativePath) const {
+        return filesystem::is_regular_file(fullPath(relativePath));
+    }
+
     string readFile(const string& relativePath) const {
         ifstream file(fullPath(relativePath), ios::binary);
 
