@@ -28,6 +28,18 @@ private:
     IRepositoryStorage& storage;
     WorkspaceService& workspaceService;
 
+    string toLowerCase(const string& text) {
+        string result = text;
+
+        for (int i = 0; i < (int)result.size(); i++) {
+            if (result[i] >= 'A' && result[i] <= 'Z') {
+                result[i] = result[i] - 'A' + 'a';
+            }
+        }
+
+        return result;
+    }
+
     void validateName(const string& name) {
         if (name == "") {
             throw InputException("Branch name cannot be empty");
@@ -66,8 +78,12 @@ public:
 
         BranchTree& branchTree = repository.getBranchTree();
 
-        if (branchTree.contains(name)) {
-            throw BranchException("Branch already exists: " + name);
+        MyArrayList<string> names = repository.getRefTable().keys();
+
+        for (int i = 0; i < names.size(); i++) {
+            if (toLowerCase(names.get(i)) == toLowerCase(name)) {
+                throw BranchException("Branch already exists: " + names.get(i));
+            }
         }
 
         string parentName = repository.getHeadName();
@@ -121,6 +137,10 @@ public:
     }
 
     string listBranches() {
+        if (repository.getCommits().isEmpty()) {
+            throw BranchException("No commits yet: make a commit first");
+        }
+
         BranchTree::BranchNode* root = repository.getBranchTree().find("main");
         string text = "";
 

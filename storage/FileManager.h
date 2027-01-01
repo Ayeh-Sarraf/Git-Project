@@ -68,11 +68,19 @@ public:
     }
 
     bool exists(const string& relativePath) const {
-        return filesystem::exists(fullPath(relativePath));
+        try {
+            return filesystem::exists(fullPath(relativePath));
+        } catch (filesystem::filesystem_error& e) {
+            throw StorageException("Cannot access: " + relativePath);
+        }
     }
 
     bool isFile(const string& relativePath) const {
-        return filesystem::is_regular_file(fullPath(relativePath));
+        try {
+            return filesystem::is_regular_file(fullPath(relativePath));
+        } catch (filesystem::filesystem_error& e) {
+            throw StorageException("Cannot access: " + relativePath);
+        }
     }
 
     string readFile(const string& relativePath) const {
@@ -94,6 +102,10 @@ public:
 
             if (path.has_parent_path()) {
                 filesystem::create_directories(path.parent_path());
+            }
+
+            if (filesystem::is_directory(path) && listFilesRecursive(relativePath).isEmpty()) {
+                filesystem::remove_all(path);
             }
         } catch (filesystem::filesystem_error& e) {
             throw StorageException("Cannot create folder for: " + relativePath);

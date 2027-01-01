@@ -73,6 +73,48 @@ private:
         workspaceService.stageDeletion(path);
     }
 
+    bool hasPathClash(Commit* base, Commit* source, Commit* target) {
+        AVLTree<int> finalPaths;
+        MyArrayList<TrackedFile> targetFiles = target->getFiles().values();
+
+        for (int i = 0; i < targetFiles.size(); i++) {
+            string path = targetFiles.get(i).getPath();
+            TrackedFile* baseFile = base->findFile(path);
+
+            bool willBeDeleted = baseFile != nullptr && source->findFile(path) == nullptr
+                                 && baseFile->getHash() == targetFiles.get(i).getHash();
+
+            if (!willBeDeleted) {
+                finalPaths.insert(path, 0);
+            }
+        }
+
+        MyArrayList<TrackedFile> sourceFiles = source->getFiles().values();
+
+        for (int i = 0; i < sourceFiles.size(); i++) {
+            string path = sourceFiles.get(i).getPath();
+            TrackedFile* baseFile = base->findFile(path);
+
+            if (baseFile == nullptr || baseFile->getHash() != sourceFiles.get(i).getHash()) {
+                finalPaths.insert(path, 0);
+            }
+        }
+
+        MyArrayList<string> paths = finalPaths.keys();
+
+        for (int i = 0; i < paths.size(); i++) {
+            string path = paths.get(i);
+
+            for (int j = 0; j < (int)path.size(); j++) {
+                if (path[j] == '/' && finalPaths.contains(path.substr(0, j))) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
 public:
     MergeService(Repository& currentRepository, IWorkspaceStorage& workspaceStorage,
                  IRepositoryStorage& repositoryStorage, WorkspaceService& currentWorkspaceService,
@@ -135,6 +177,10 @@ public:
         Commit* base = repository.getCommits().find(baseId);
         Commit* source = repository.getCommits().find(sourceHeadId);
         Commit* target = repository.getCommits().find(targetHeadId);
+
+        if (hasPathClash(base, source, target)) {
+            throw MergeException("Cannot merge: a path is a file in one branch and a folder in the other");
+        }
 
         AVLTree<int> conflictSet;
 
